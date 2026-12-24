@@ -12,7 +12,7 @@ CHECK = "/v1/check"
 
 
 # Only public connection details. Explicit installer settings take precedence as a pair.
-SERVICE_ORIGIN = "https://zhixin-update.duckdns.org"
+SERVICE_ORIGIN = "https://zhixin-update.duckdns.org:28443"
 SERVICE_ISSUER = "5ScZVdWliu4ipji6ZPY8xKzH25tV1w8HlckMqUa25QE"
 
 class Install:
