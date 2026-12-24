@@ -1,80 +1,86 @@
 (()=>{
-const el=q=>document.querySelector(q),msg=t=>el('#notice').textContent=t;
-let nonce;
-const form=el('form'),input=el('#activation'),submit=el('form button');
-function copyButton(id,source){
- const btn=el(id),label=btn.textContent;
- btn.onclick=async()=>{
-  const field=el(source);
-  try{await navigator.clipboard.writeText(field.textContent);btn.textContent='已複製 ✓'}
-  catch{
-   const range=document.createRange();range.selectNodeContents(field);
-   const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
-   btn.textContent='已選取，請手動複製'
-  }
-  setTimeout(()=>{btn.textContent=label},2000);
- };
-}
-copyButton('#copyPair','#pair');
-copyButton('#copyRepo','#repository');
-async function load(){
- const s=await (await fetch('status',{cache:'no-store'})).json();
- el('#pair').textContent=s.device?s.device.match(/.{4}/g).join(' '):'無法識別';
- nonce=s.nonce;
- el('#copyPair').disabled=!s.device;
- el('#account').hidden=!s.paired;
- el('#guide').hidden=!s.repository;
- el('#repository').textContent=s.repository||'';
- const badge=el('#badge');
- badge.classList.toggle('good',!!s.repository);
- badge.textContent=!s.device?'無法辨識':!s.paired?'待授權':s.license.status==='revoked'?'已停用':!s.license.usable?'待驗證':s.repository?'已啟用':'暫停更新';
- if(s.paired){
-  const v=s.license,dt=t=>new Date(t*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
-  const name={permanent:'永久使用',annual:'一年期',trial:'試用'}[v.plan];
-  const permanent=v.plan==='permanent',term=permanent?'維護':'使用';
-  const status=v.expires?term+(v.expires<=Date.now()/1000?'已到期':'至 '+dt(v.expires)):'不限維護期限';
-  const check=!v.checked?'舊版票據，請重新配對':v.overdue?'離線滿 30 天，請重新連線驗證':(permanent?'每 15 天':'每日')+'驗證 · '+(v.due*1000<=Date.now()?'已到驗證時間':'下次 '+dt(v.due))+' · 最晚可用至 '+dt(v.cutoff);
-  el('#current').textContent=v.status==='revoked'?'此機授權已失效，AI 功能已停用。請聯絡智新重新配對。':[name,status,v.status==='paused'?'已暫停更新':'',v.usable?'本機可使用':'請確認期限或重新連線',v.checked?'上次確認 '+dt(v.checked):'',check,v.error].filter(Boolean).join(' · ')
+const el=q=>document.querySelector(q), msg=t=>el('#notice').textContent=t;
+const form=el('form'), input=el('#activation'), submit=el('form button'), copy=el('#copyPair');
+let nonce,busy=false,timer,redirect;
+const phases={
+ checking:['正在核對版本','已通過授權，正在確認本機核心。'],
+ downloading:['正在下載 AI 管家','正在下載正式版並驗證內容，請保持網路連線。'],
+ starting:['正在啟動 AI 管家','即將開啟對話畫面。'],
+ ready:['AI 管家已啟動','可使用自己的 ChatGPT 帳號登入。'],
+ failed:['安裝尚未完成','授權已保留。請確認網路及可用空間後重試，無須再次輸入授權碼。'],
+ ineligible:['無法取得核心','請聯絡智新科技核對下載資格。'],
+ waiting:['正在準備','管家即將開始安裝。']
+};
+copy.onclick=async()=>{
+ const label=copy.textContent;
+ try{await navigator.clipboard.writeText(el('#pair').textContent);copy.textContent='已複製 ✓'}
+ catch{
+  const range=document.createRange();range.selectNodeContents(el('#pair'));
+  const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);copy.textContent='已選取，請手動複製'
  }
- form.hidden=!s.device;
- submit.disabled=input.disabled=!s.configured||!s.device;
- msg(!s.device?'無法辨識這台主機，請聯絡智新科技。':
-     !s.configured?'連接器設定不完整，請聯絡智新科技。':
-     s.license?.status==='revoked'?'本機授權已移轉或撤銷，請向智新索取新碼。既有 HA 自動化不受影響。':
-     s.paired?'已完成配對。只有換機或重發時才需要輸入新碼。':
-     '把上方 20 碼配對碼交給智新科技，再將收到的授權碼貼在下方。')
+ setTimeout(()=>{copy.textContent=label},1800)
+};
+function later(delay){clearTimeout(timer);timer=setTimeout(load,delay)}
+async function load(){
+ clearTimeout(timer);
+ try{
+  const r=await fetch('status',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const s=await r.json(), v=s.license, live=!!v.usable;
+  nonce=s.nonce;
+  el('#pair').textContent=s.device?s.device.match(/.{4}/g).join(' '):'無法識別';
+  copy.disabled=!s.device;
+  form.hidden=!s.device||live;
+  el('#account').hidden=!s.paired;
+  el('#guide').hidden=!live;
+  el('#badge').classList.toggle('good',live);
+  el('#badge').textContent=!s.device?'無法辨識':!s.paired?'待授權':v.status==='revoked'?'已停用':!live?'待驗證':s.ready?'已啟用':'已授權';
+  submit.disabled=input.disabled=!s.configured||!s.device||live;
+  if(s.paired){
+   const dt=t=>new Date(t*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
+   const name={trial:'7 天試用',permanent:'永久使用',annual:'一年期'}[v.plan];
+   el('#current').textContent=[name,v.expires?(v.plan==='permanent'?'維護至 ':'使用至 ')+dt(v.expires):'',
+    v.status==='paused'?'更新已暫停':'',v.checked?'上次確認 '+dt(v.checked):'',
+    v.due?'下次確認 '+dt(v.due):'',v.cutoff?'最晚可用至 '+dt(v.cutoff):'',v.error].filter(Boolean).join(' · ')
+  }
+  msg(!s.device?'請聯絡智新確認主機識別。':!s.configured?'請聯絡智新核對站台設定。':
+   v.status==='revoked'?'本機授權已移轉或撤銷。請聯絡智新科技。':live?'已完成本機配對。':
+   s.paired?'請先確認授權狀態。換機或重發時才需新碼。':'請將這 20 碼交給智新科技，再貼上收到的一次性授權碼。');
+  if(live){
+   const phase=s.ready?'ready':s.phase==='ready'?'starting':s.phase;
+   const [title,desc]=phases[phase]||phases.waiting;
+   el('#step').textContent=title;
+   el('#progress').textContent='正式版 '+s.release+' · '+desc;
+   el('#retry').hidden=phase!=='failed';
+   el('#open').hidden=!s.ready;
+   if(s.ready&&!location.pathname.endsWith('/manage')&&!redirect)redirect=setTimeout(()=>location.replace('./'),900);
+   if(!s.ready)later(phase==='failed'||phase==='ineligible'?15000:1500)
+  }
+ }catch{msg('狀態暫時無法讀取，正在重新連線。');later(5000)}
 }
-form.onsubmit=async ev=>{
+async function post(path,body={}){
+ if(busy)return;
+ busy=true; clearTimeout(timer);
+ submit.disabled=el('#check').disabled=el('#retry').disabled=true;
+ msg(path==='activate'?'正在驗證授權…':'正在核對…');
+ try{
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-ZX-Nonce':nonce},body:JSON.stringify(body)});
+  if(path==='activate')input.value='';
+  await load();
+  if(!r.ok)msg(r.status===429?'請稍候 30 秒再試。':path==='activate'&&[400,403].includes(r.status)?
+    '請核對這台主機的最新授權碼，須在 15 分鐘內使用一次。':'驗證未完成，請先核對目前狀態及網路。')
+ }catch{msg('連線中斷，正在重新核對。');later(3000)}
+ finally{busy=false;el('#check').disabled=el('#retry').disabled=false;if(!form.hidden)submit.disabled=false}
+}
+form.onsubmit=ev=>{
  ev.preventDefault();
- if(submit.disabled)return;
  const code=input.value.replace(/[\s-]/g,'').toUpperCase();
  if(!/^[A-Z2-7]{24}$/.test(code)){
-  msg(code.length===20?'這是配對碼，請改貼智新提供的 24 碼授權碼。':'請確認授權碼為 24 碼，可直接貼上含連字號的完整授權碼。');
-  input.select();return
+  msg(code.length===20?'這是配對碼，請貼上智新提供的 24 碼授權碼。':'請確認授權碼為 24 碼，可含連字號。');input.select();return
  }
- submit.disabled=input.disabled=true;msg('正在驗證授權…');
- try{
-  const r=await fetch('activate',{method:'POST',headers:{'Content-Type':'application/json','X-ZX-Nonce':nonce},body:JSON.stringify({code})});
-  const data=await r.json().catch(()=>({}));
-  if(r.ok&&data.ok){
-   input.value='';
-   try{await load()}catch{msg('已啟用。請重新開啟連接器查看授權狀態。')}
-   return
-  }
-  if(data.error==='code_rejected'||r.status===400){
-   input.value='';msg('授權碼未通過。請確認是這台主機的最新授權碼，且未使用、未逾 15 分鐘。')
-  }else if(r.status===403)msg('請從 HA 重新開啟連接器後再試。');
-  else if(r.status===429)msg('驗證次數過多，請稍後再試。');
-  else msg('目前無法向智新確認授權，請稍後再試或聯絡智新科技。')
- }catch{msg('連線中斷，請重新開啟連接器確認授權狀態。')}
- finally{submit.disabled=input.disabled=false}
+ post('activate',{code})
 };
-el('#check').onclick=async()=>{
- el('#check').disabled=true;
- try{
- const r=await fetch('refresh',{method:'POST',headers:{'Content-Type':'application/json','X-ZX-Nonce':nonce},body:'{}'});
- await load();msg(r.status===429?'請稍候 30 秒再試。':r.ok&&(await r.json()).ok?'已取得中心回覆，請查看上方授權狀態。':'請核對上次確認時間與授權狀態。')
- }catch{msg('連線失敗，請稍後再試。')}finally{el('#check').disabled=false}
-};
-load().catch(()=>msg('請從 HA 管理員介面重新開啟。'))
+el('#check').onclick=()=>post('refresh');
+el('#retry').onclick=()=>post('retry');
+load()
 })();

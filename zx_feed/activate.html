@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智新科技 · 更新連接器</title>
+<title>智新科技 · AI 管家</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}#step{margin-bottom:6px}#progress{margin-top:4px}
 body{margin:0;padding:clamp(12px,5vw,64px) 12px;background:#f4f7fa;color:#203d52;font:16px/1.65 system-ui,sans-serif}
 main{max-width:584px;margin:auto}
 header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -41,7 +41,7 @@ header .brandType .product{font-size:var(--title);color:#18363b;font-weight:800}
 /* zx-brand:end */
 </style></head>
 <body><main>
-<header><!-- zx-brand:start --><div class="brand"><span class="zx-mark square" aria-hidden="true"><img src="icon.png" alt=""></span><div class="brandType"><small aria-label="智新科技"><span>智</span><span>新</span><span>科</span><span>技</span></small><h1 class="product" aria-label="更新連接器">更新連接器</h1></div></div><!-- zx-brand:end --><span id="badge">讀取中</span></header>
+<header><!-- zx-brand:start --><div class="brand"><span class="zx-mark square" aria-hidden="true"><img src="icon.png" alt=""></span><div class="brandType"><small aria-label="智新科技"><span>智</span><span>新</span><span>科</span><span>技</span></small><h1 class="product" aria-label="AI 管家"><span>AI</span><span>管</span><span>家</span></h1></div></div><!-- zx-brand:end --><span id="badge">讀取中</span></header>
 <section><h2>本機配對碼</h2>
 <div class="row"><strong id="pair">讀取中…</strong><button type="button" id="copyPair" disabled>複製配對碼</button></div>
 <p id="notice" role="status">正在確認這台 Home Assistant 的授權狀態。</p>
@@ -49,15 +49,15 @@ header .brandType .product{font-size:var(--title);color:#18363b;font-weight:800}
 <form hidden>
 <label for="activation"><b>一次性授權碼</b></label>
 <input id="activation" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="48" placeholder="貼上智新提供的 24 碼" aria-describedby="hint">
-<button class="primary" type="submit">驗證並啟用</button>
+<button class="primary" type="submit">驗證並啟用 AI 管家</button>
 <small id="hint">限本機使用一次，發碼後 15 分鐘內有效。</small>
 </form>
 </section>
-<section id="guide" hidden><h2>安裝智新科技 AI 管家</h2>
-<p>在 HA「設定 → 應用程式 → 安裝應用程式 → ⋮ → 儲存庫」加入下方網址。檢查更新後，選擇智新核准的管家版本。</p>
-<div class="row"><code id="repository"></code><button type="button" id="copyRepo">複製網址</button></div>
-<p>請保持連接器執行。只有在智新已發布版本且本戶仍有更新資格時，才能取得安裝檔。</p></section>
+<section id="guide" hidden><h2 id="step">準備安裝</h2>
+<p id="progress" role="status" aria-live="polite"></p>
+<button class="primary" id="retry" hidden>重新下載並啟動</button>
+<a id="open" href="./" hidden>開啟 AI 管家</a></section>
 <section><h2>需要授權或換機？</h2><p>只需提供上方配對碼。請勿傳送密碼、一次性授權碼或 ChatGPT 登入碼。</p>
 <a href="https://line.me/R/ti/p/%40160fjkst" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">聯絡智新科技 LINE　@160fjkst ↗</a></section>
-<footer>智新科技 · 更新連接器 0.15.3</footer>
+<footer>智新科技 · AI 管家 0.21.0</footer>
 </main><script src="activate.js"></script></body></html>
