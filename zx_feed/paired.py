@@ -199,7 +199,16 @@ class Install:
         if (
             new["pk"] != self.pk
             or new["generation"] != g["generation"]
-            or new["plan"] != g["plan"]
+            or new["hardware"] != g["hardware"]
+            or (
+                new["plan"] != g["plan"]
+                and not (
+                    g["plan"] == "trial" and g["status"] != "revoked"
+                    and new["plan"] == "permanent" and new["end"] == 0
+                    and new["status"] in ("active", "expired", "paused", "revoked")
+                )
+            )
+            or (ack and new["status"] != "revoked")
             or obj["issuer"] != self.issuer
         ):
             raise ValueError()

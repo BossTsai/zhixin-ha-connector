@@ -1,7 +1,7 @@
 name: 智新更新連接器
 slug: zx_feed
 description: 配對本機、輸入一次性授權碼，供 HA 取得核准更新
-version: "0.15.0"
+version: "0.15.1"
 arch: [aarch64, amd64]
 startup: services
 boot: auto

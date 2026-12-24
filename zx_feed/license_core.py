@@ -115,6 +115,9 @@ def grant(issuer, ticket, serial):
     return g
 
 def due_at(g):
+    # Check at the trial boundary once. Expired tickets keep polling daily.
+    if g["plan"] == "trial" and g["checked"] < g.get("end", 0):
+        return min(g["checked"] + DAY, g["end"])
     return g["checked"] + (PERMANENT_INTERVAL if g["plan"] == "permanent" else DAY)
 
 def cutoff(g):
