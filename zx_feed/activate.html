@@ -21,7 +21,7 @@ p{color:#486374;margin:10px 0 14px;overflow-wrap:anywhere}
 strong,code{user-select:all;color:#075f59;font:650 clamp(15px,3vw,19px)/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
 code{font-size:14px}
 input,button,a{font:inherit;border-radius:11px;padding:10px 16px;min-height:44px;border:1px solid #c6dcde}
-input{width:100%;margin:6px 0 12px}button,a{cursor:pointer;font-weight:650;text-align:center;color:#086b62;background:white}
+input{width:100%;min-width:0;margin:6px 0 12px}button,a{cursor:pointer;font-weight:650;text-align:center;color:#086b62;background:white}
 button:disabled{opacity:.5}button:hover,a:hover{filter:brightness(.96)}
 .primary{width:100%;background:#116e65;color:white;border-color:#116e65}
 a{display:block;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #dc9421}
@@ -46,13 +46,18 @@ header .brandType .product{font-size:var(--title);color:#18363b;font-weight:800}
 <div class="row"><strong id="pair">讀取中…</strong><button type="button" id="copyPair" disabled>複製配對碼</button></div>
 <p id="notice" role="status">正在確認這台 Home Assistant 的授權狀態。</p>
 <div id="account" hidden><p id="current"></p><button type="button" id="check">立即確認授權</button></div>
-<form hidden><label>一次性授權碼<input autocomplete="off" type="password" required maxlength="48" placeholder="輸入智新簽發的 24 碼"></label><button class="primary">驗證並啟用</button><p>授權碼限本機使用一次，15 分鐘內有效。</p></form>
+<form hidden>
+<label for="activation"><b>一次性授權碼</b></label>
+<input id="activation" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="48" placeholder="貼上智新提供的 24 碼" aria-describedby="hint">
+<button class="primary" type="submit">驗證並啟用</button>
+<small id="hint">限本機使用一次，發碼後 15 分鐘內有效。</small>
+</form>
 </section>
 <section id="guide" hidden><h2>安裝智新科技 AI 管家</h2>
 <p>在 HA「設定 → 應用程式 → 安裝應用程式 → ⋮ → 儲存庫」加入下方網址。檢查更新後，選擇智新核准的管家版本。</p>
 <div class="row"><code id="repository"></code><button type="button" id="copyRepo">複製網址</button></div>
 <p>請保持連接器執行。只有在智新已發布版本且本戶仍有更新資格時，才能取得安裝檔。</p></section>
-<section><h2>需要授權或換機？</h2><p>請聯絡智新安裝人員核對配對碼。請勿傳送密碼、一次性授權碼或 ChatGPT 登入碼。</p>
+<section><h2>需要授權或換機？</h2><p>只需提供上方配對碼。請勿傳送密碼、一次性授權碼或 ChatGPT 登入碼。</p>
 <a href="https://line.me/R/ti/p/%40160fjkst" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">聯絡智新科技 LINE　@160fjkst ↗</a></section>
-<footer>智新科技 · 更新連接器 0.15.1</footer>
+<footer>智新科技 · 更新連接器 0.15.2</footer>
 </main><script src="activate.js"></script></body></html>

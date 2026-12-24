@@ -1,6 +1,7 @@
 (()=>{
 const el=q=>document.querySelector(q),msg=t=>el('#notice').textContent=t;
 let nonce;
+const form=el('form'),input=el('#activation'),submit=el('form button');
 function copyButton(id,source){
  const btn=el(id),label=btn.textContent;
  btn.onclick=async()=>{
@@ -35,18 +36,38 @@ async function load(){
   const check=!v.checked?'舊版票據，請重新配對':v.overdue?'離線滿 30 天，請重新連線驗證':(permanent?'每 15 天':'每日')+'驗證 · '+(v.due*1000<=Date.now()?'已到驗證時間':'下次 '+dt(v.due))+' · 最晚可用至 '+dt(v.cutoff);
   el('#current').textContent=v.status==='revoked'?'此機授權已失效，AI 功能已停用。請聯絡智新重新配對。':[name,status,v.status==='paused'?'已暫停更新':'',v.usable?'本機可使用':'請確認期限或重新連線',v.checked?'上次確認 '+dt(v.checked):'',check,v.error].filter(Boolean).join(' · ')
  }
- el('form').hidden=!s.device||!s.configured;
- msg(!s.device?'讀不到有效的主機識別碼，請聯繫智新確認機型。':!s.configured?'已產生本機配對碼。尚未設定更新站，請由智新安裝人員協助設定站台與公開驗證碼。':s.license?.status==='revoked'?'本機已停止提供 AI 功能。既有 HA 自動化不受影響。':s.paired?'請核對下方授權狀態。只有換機或重發時才需輸入新碼。':'等待授權。請交由智新安裝人員操作。')
+ form.hidden=!s.device;
+ submit.disabled=input.disabled=!s.configured||!s.device;
+ msg(!s.device?'無法辨識這台主機，請聯絡智新科技。':
+     !s.configured?'連接器設定不完整，請聯絡智新科技。':
+     s.license?.status==='revoked'?'本機授權已移轉或撤銷，請向智新索取新碼。既有 HA 自動化不受影響。':
+     s.paired?'已完成配對。只有換機或重發時才需要輸入新碼。':
+     '把上方 20 碼配對碼交給智新科技，再將收到的授權碼貼在下方。')
 }
-el('form').onsubmit=async ev=>{
- ev.preventDefault();el('form button').disabled=true;
+form.onsubmit=async ev=>{
+ ev.preventDefault();
+ if(submit.disabled)return;
+ const code=input.value.replace(/[\s-]/g,'').toUpperCase();
+ if(!/^[A-Z2-7]{24}$/.test(code)){
+  msg(code.length===20?'這是配對碼，請改貼智新提供的 24 碼授權碼。':'請確認授權碼為 24 碼，可直接貼上含連字號的完整授權碼。');
+  input.select();return
+ }
+ submit.disabled=input.disabled=true;msg('正在驗證授權…');
  try{
-  const body=JSON.stringify({code:el('input').value});el('input').value='';msg('驗證中…');
-  const r=await fetch('activate',{method:'POST',headers:{'Content-Type':'application/json','X-ZX-Nonce':nonce},body});
-  if(r.ok&&(await r.json()).ok)await load();
-  else msg([400,403].includes(r.status)?'請核對配對碼、時間及授權碼是否失效或已使用。':'無法驗證，請核對服務狀態與站台設定。')
- }catch{msg('連線失敗，請確認中心是否已完成啟用。')}
- finally{el('form button').disabled=false}
+  const r=await fetch('activate',{method:'POST',headers:{'Content-Type':'application/json','X-ZX-Nonce':nonce},body:JSON.stringify({code})});
+  const data=await r.json().catch(()=>({}));
+  if(r.ok&&data.ok){
+   input.value='';
+   try{await load()}catch{msg('已啟用。請重新開啟連接器查看授權狀態。')}
+   return
+  }
+  if(data.error==='code_rejected'||r.status===400){
+   input.value='';msg('授權碼未通過。請確認是這台主機的最新授權碼，且未使用、未逾 15 分鐘。')
+  }else if(r.status===403)msg('請從 HA 重新開啟連接器後再試。');
+  else if(r.status===429)msg('驗證次數過多，請稍後再試。');
+  else msg('目前無法向智新確認授權，請稍後再試或聯絡智新科技。')
+ }catch{msg('連線中斷，請重新開啟連接器確認授權狀態。')}
+ finally{submit.disabled=input.disabled=false}
 };
 el('#check').onclick=async()=>{
  el('#check').disabled=true;

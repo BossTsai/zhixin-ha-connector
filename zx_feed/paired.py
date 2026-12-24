@@ -11,6 +11,10 @@ ACT = "/v1/activate"
 CHECK = "/v1/check"
 
 
+# Only public connection details. Explicit installer settings take precedence as a pair.
+SERVICE_ORIGIN = "https://zhixin-update.duckdns.org"
+SERVICE_ISSUER = "5ScZVdWliu4ipji6ZPY8xKzH25tV1w8HlckMqUa25QE"
+
 class Install:
     def __init__(self, root, opt, serial, context=True):
         self.ticket = root / "ticket"
@@ -20,8 +24,11 @@ class Install:
         self.last_attempt = 0
         self.retry_after = 0
         self.acknowledged = False
-        self.origin = (opt.get("origin") or "").strip().rstrip("/")
+        origin = (opt.get("origin") or "").strip()
+        self.origin = origin.rstrip("/")
         self.issuer = (opt.get("issuer") or "").strip()
+        if not origin and not self.issuer:
+            self.origin, self.issuer = SERVICE_ORIGIN, SERVICE_ISSUER
         self.context = context
         self.serial = serial
         self.nonce = secrets.token_hex(24)
@@ -317,7 +324,12 @@ def apps(inst, peer="172.30.32.2"):
                 if inst.last_attempt and time.monotonic() - inst.last_attempt < 30:
                     raise web.HTTPTooManyRequests()
                 return web.json_response({"ok": await inst.refresh()})
-            await inst.activate((await req.json())["code"])
+            if not inst.configured():
+                raise web.HTTPServiceUnavailable()
+            try:
+                await inst.activate((await req.json())["code"])
+            except web.HTTPForbidden:
+                return web.json_response({"error": "code_rejected"}, status=403)
             return web.json_response({"ok": True})
         except web.HTTPException:
             raise
