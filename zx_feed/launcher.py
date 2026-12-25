@@ -17,8 +17,8 @@ from aiohttp import web, ClientSession, ClientTimeout, UnixConnector
 import paired
 
 BASE = Path(__file__).resolve().parent
-RELEASE = "0.18.0"
-DIGEST = "edc4cd0a8dc1ddab00cde6b207e99a85b7492f76244f21dd42720e47f5d3323f"
+RELEASE = "0.23.0"
+DIGEST = "e940f0d81b8f920299111e41f3327cdae3218ee553249b0aa09ef0083b1a7564"
 DATA = Path("/data")
 LOCAL = "127.0.0.1"
 ENV = dict(

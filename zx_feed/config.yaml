@@ -1,7 +1,7 @@
 name: 智新 AI 管家
 slug: zx_feed
 description: 本機配對後自動下載及啟動智新核准的 AI 管家
-version: "0.21.0"
+version: "0.23.0"
 arch: [aarch64]
 startup: application
 boot: auto
